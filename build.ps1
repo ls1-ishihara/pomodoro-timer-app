@@ -8,9 +8,22 @@ if (-not (Test-Path $python) -and (Test-Path $parentPython)) {
     $python = $parentPython
 }
 if (-not (Test-Path $python)) {
-    python -m venv .venv
-    if ($LASTEXITCODE -ne 0) {
-        throw "Could not create the Python virtual environment. Install Python 3.10 or later."
+    # "python" may be the Microsoft Store alias, so fall through on failure.
+    $creators = @(
+        @{ Command = "py"; Args = @("-3", "-m", "venv", ".venv") },
+        @{ Command = "python"; Args = @("-m", "venv", ".venv") },
+        @{ Command = "uv"; Args = @("venv", "--seed", ".venv") }
+    )
+    foreach ($creator in $creators) {
+        if (Get-Command $creator.Command -ErrorAction SilentlyContinue) {
+            & $creator.Command @($creator.Args)
+            if ($LASTEXITCODE -eq 0 -and (Test-Path $python)) {
+                break
+            }
+        }
+    }
+    if (-not (Test-Path $python)) {
+        throw "Could not create the Python virtual environment. Install Python 3.10-3.14 (python.org or uv)."
     }
 }
 
@@ -20,9 +33,17 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 foreach ($output in "build\PomodoroTimer", "dist\PomodoroTimer") {
-    # OneDrive marks these folders read-only, which PyInstaller cannot delete.
-    if (Test-Path $output) {
-        Remove-Item $output -Recurse -Force
+    # OneDrive marks these folders read-only, which PyInstaller cannot delete,
+    # and may briefly lock files while syncing, so retry the removal.
+    for ($attempt = 1; Test-Path $output; $attempt++) {
+        try {
+            Remove-Item $output -Recurse -Force
+        } catch {
+            if ($attempt -ge 5) {
+                throw "Could not remove $output. Close PomodoroTimer.exe and try again. $_"
+            }
+            Start-Sleep -Seconds 3
+        }
     }
 }
 

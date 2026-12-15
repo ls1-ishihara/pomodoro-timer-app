@@ -38,4 +38,20 @@ python -m venv .venv
 
 `dist\PomodoroTimer\PomodoroTimer.exe` が作成されます。
 Python は `pomodoro_timer_app\.venv` → 親フォルダの `.venv` の順に使い、どちらも無ければ `.venv` を作成します。
+`.venv` の作成には `py` → `python` → `uv` の順に使えるものを使います。Microsoft Store を開くだけの `python` しか無い場合は、次の `uv` を試します。
 スクリプト実行が無効な環境では `powershell -ExecutionPolicy Bypass -File .\build.ps1` で実行してください。
+
+### 別の PC でビルドする
+
+前提として、Python 3.10〜3.14（python.org 版）または uv が必要です。インターネットから PySide6 と PyInstaller をダウンロードします。
+
+1. リポジトリを clone します。
+   ```powershell
+   git clone <リポジトリの URL> pomodoro_timer_app
+   cd pomodoro_timer_app
+   ```
+2. ビルドします。初回は `.venv` の作成とパッケージのインストールに数分かかります。
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\build.ps1
+   ```
+3. `dist\PomodoroTimer\PomodoroTimer.exe` を起動します。
