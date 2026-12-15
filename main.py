@@ -4,7 +4,7 @@ import sys
 import threading
 import time
 
-from PySide6.QtCore import QByteArray, QEvent, QPoint, QPointF, QSettings, Qt, QTimer
+from PySide6.QtCore import QByteArray, QEvent, QPoint, QPointF, QRectF, QSettings, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -142,8 +142,6 @@ class PomodoroWindow(QWidget):
         painter.fillRect(self.rect(), Qt.GlobalColor.transparent)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        # ほぼ透明な塗りで、透過部分でもマウス操作を受け付ける
-        painter.fillRect(self.rect(), QColor(255, 255, 255, 3))
 
         font = self._fitted_font()
         metrics = QFontMetricsF(font)
@@ -152,6 +150,15 @@ class PomodoroWindow(QWidget):
         y = (self.height() + metrics.capHeight()) / 2
         path = QPainterPath()
         path.addText(QPointF(x, y), font, text)
+
+        # アルファ 0 の画素はクリックが下の画面へ抜けるため、ほぼ透明な塗りで受け付ける範囲を決める。
+        # 普段は文字を囲む四角形だけ、カーソルが乗っている間は端でリサイズできるよう全体にする。
+        if self.underMouse():
+            hit_area = QRectF(self.rect())
+        else:
+            pad = font.pixelSize() / 10
+            hit_area = path.boundingRect().adjusted(-pad, -pad, pad, pad)
+        painter.fillRect(hit_area, QColor(255, 255, 255, 3))
 
         color = BREAK_COLOR if self.timer.phase in (Phase.BREAK, Phase.DONE) else WORK_COLOR
         outline = QPen(OUTLINE_COLOR)
